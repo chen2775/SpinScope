@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f6f2">
+  <title>SpinScope · 2D Ising lab</title>
+  
+  
+  
+<style>
+* { box-sizing:border-box }
+:root {
+  --ink:#133637; --light:#bdf26d; --paper:#f3f5ef; --stroke:#dce2d9; --sub:#566c67;
+  --mono:"Cascadia Mono",Consolas,"Liberation Mono",monospace;
+  color:var(--ink); background:var(--paper);
+  font:15px/1.5 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+body,h1,h2,p { margin:0 }
+button,input,select { color:inherit; font:inherit; border:none; background:transparent }
+button,select,input[type=range] { cursor:pointer }
+button,select { transition:background-color .14s ease }
+button { display:inline-flex; gap:7px; align-items:center; justify-content:center; font-size:14px; font-weight:600; padding:0; white-space:nowrap }
+button:focus-visible,select:focus-visible,input:focus-visible { outline:3px solid #259688; outline-offset:2px }
+button:not(:disabled):hover { color:#087368 }
+button:disabled { opacity:.4; cursor:default }
+button:active:not(:disabled) { transform:translateY(1px) }
+.icon { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round }
+.wrap { width:min(1116px,92%); margin:auto }
+header { background:#fff; border-bottom:1px solid var(--stroke) }
+.bar,.row,.heading,.tools,.legend,.playback,nav,footer,.plotRow,.scale { display:flex; align-items:center; justify-content:space-between }
+.bar { height:70px; gap:46px }
+.logo { display:flex; align-items:center; gap:10px; font-size:25px; font-weight:750; letter-spacing:-1px }
+.logo svg { width:31px }
+nav { margin-right:auto; gap:26px; height:100% }
+nav button { height:100%; padding:3px 3px 0; border-bottom:3px solid transparent; color:var(--sub) }
+nav button[aria-pressed=true] { border-bottom-color:var(--ink); color:var(--ink) }
+.tools { gap:22px }
+.tools button { font-size:13px }
+#language { padding:5px 9px; border:1px solid var(--stroke); border-radius:7px; min-width:44px }
+.heading { margin:25px 0 20px; gap:12px }
+.eyebrow,footer>span:last-child { font:600 11px/1.5 var(--mono); letter-spacing:.13em; color:#607572 }
+h1 { font-size:clamp(27px,3vw,36px); line-height:1.24; font-weight:700; letter-spacing:-.04em; margin-top:5px }
+h2 { font-size:17px; line-height:1.5; font-weight:650; letter-spacing:-.015em }
+.outline,.primary,.playback select { background:#fff; border-radius:9px; padding:0 16px; min-height:41px; border:1px solid #cdd6cc }
+.outline:hover,select:hover { background:#f3f7f1 }
+.primary { background:var(--ink); border-color:var(--ink); color:#fff }
+.primary:not(:disabled):hover { color:var(--light); background:#205052 }
+.layout { display:grid; grid-template-columns:minmax(0, .96fr) minmax(0,1.04fr); gap:20px }
+[hidden] { display:none !important }
+section,dialog { background:white; border:1px solid var(--stroke); border-radius:18px; padding:24px 26px; box-shadow:0 3px 5px rgba(41,59,37,.025) }
+.field { display:flex; flex-direction:column; justify-content:space-between; gap:17px; padding:21px 22px; min-width:0 }
+.legend { gap:17px; font:14px var(--mono) }
+.key { display:flex; align-items:center; gap:6px }
+.key::before { content:""; width:12px; height:12px; border-radius:3px; background:var(--ink) }
+.up::before { background:var(--light); border:1px solid #567a311e }
+#snapshot { border-left:1px solid var(--stroke); padding-left:16px; font-size:13px; gap:4px; color:var(--sub) }
+#snapshot .icon { width:16px }
+#lattice { display:block; width:100%; height:auto; aspect-ratio:1; image-rendering:pixelated; border-radius:9px; background:var(--ink) }
+.playback { gap:8px }
+.playback .primary { flex:1 }
+.playback select { font:14px var(--mono); min-width:75px; padding:0 5px }
+.playIcon { border:6px solid transparent; border-left:10px solid var(--light); margin-right:-4px }
+.running .playIcon { width:10px; height:12px; border:solid var(--light); border-width:0 3px; margin-right:0 }
+.stack { display:grid; gap:19px; grid-template-rows:auto 1fr; min-width:0 }
+.number { display:flex; align-items:baseline; gap:12px; color:var(--sub); font-size:14px }
+#tempVal { font:600 43px/1.2 var(--mono); margin-top:4px; letter-spacing:-.06em; color:var(--ink) }
+.regimes { display:flex; padding:4px; gap:2px; background:var(--paper); border-radius:10px }
+.regimes button { min-height:34px; font-weight:600; padding:0 14px; border-radius:7px; color:var(--sub); font-size:13px }
+.regimes button[aria-pressed=true] { background:var(--ink); color:#fff }
+.track { margin:16px 0 19px }
+input[type=range] { appearance:none; width:100%; height:20px; margin:0; background:transparent; display:block; --pos:44.23% }
+input[type=range]::-webkit-slider-runnable-track { height:6px; border-radius:9px; background:linear-gradient(90deg,#146759 var(--pos),#e1e9df var(--pos)) }
+input[type=range]::-webkit-slider-thumb { appearance:none; margin-top:-7px; width:20px; height:20px; border-radius:100%; border:3px solid var(--ink); background:var(--light); box-shadow:0 1px 4px #10372735 }
+input[type=range]::-moz-range-track { height:6px; background:#e1e9df; border-radius:9px }
+input[type=range]::-moz-range-progress { background:#146759; height:6px }
+input[type=range]::-moz-range-thumb { width:14px; height:14px; border-radius:50%; border:3px solid var(--ink); background:var(--light) }
+.scale { position:relative; font:13px/1.5 var(--mono); color:var(--sub); margin-top:6px }
+.crit { position:absolute; left:44.23%; transform:translateX(-50%); color:#176554; white-space:nowrap }
+.crit::before { content:""; display:block; width:1px; height:5px; background:#518479; margin:auto }
+.params,form { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px }
+.params { border-top:1px solid #e6eae3; padding-top:16px }
+label { font-size:13px; font-weight:550; color:var(--sub) }
+label input,label select { display:block; margin-top:7px; width:100%; min-width:0; height:39px; padding:0 10px; border-radius:8px; border:1px solid #d7e0d6; font-size:14px; background:#fafbf9; color:var(--ink); font-weight:500 }
+.traces { display:flex; flex-direction:column; gap:6px }
+.counter { display:inline-flex; align-items:center; gap:5px; color:var(--sub); font-size:13px }
+.counter i { display:inline-block; width:7px; height:7px; background:#a2b0a7; border-radius:50%; margin-right:3px }
+.running .counter i { background:#17947b; box-shadow:0 0 0 4px #17947b15 }
+.plotRow { margin-top:7px; font-size:14px; color:var(--sub); font-weight:500 }
+.plotRow output { font:600 21px/1.2 var(--mono); color:#067568; letter-spacing:-.04em }
+#eVal { color:#b4572c }
+.traces canvas { min-height:57px; height:57px; width:100%; flex:1 0 57px; display:block; contain:size; aspect-ratio:auto }
+.caption { color:var(--sub); font-size:12px; margin-top:6px }
+.caption output { font:600 13px var(--mono) }
+footer { gap:10px; font-size:12px; color:var(--sub); margin:17px 0 28px }
+footer>span:last-child { font-weight:400; font-size:10px }
+p { line-height:1.75; margin-top:10px; font-size:14px; color:var(--sub) }
+form { margin-top:20px; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:end }
+.results { margin-top:18px }
+#checkStatus { font:13px var(--mono); color:var(--sub) }
+.tableWrap { overflow-x:auto; margin:20px 0 }
+table { border-collapse:collapse; text-align:right; width:100%; white-space:nowrap }
+th,td { padding:15px 12px; border-bottom:1px solid var(--stroke); font:16px var(--mono) }
+th { background:var(--paper); font-size:14px }
+th:first-child,td:first-child { text-align:left; font-family:inherit }
+td:last-child { color:#077b67; font-weight:bold }
+dialog { width:min(540px,94%); color:inherit; padding:26px }
+dialog::backdrop { background:#0b2d2e73 }
+dialog p { margin:14px 0 }
+a { color:#067568 }
+#close { font-size:24px; width:32px; border-radius:8px; background:var(--paper) }
+@media(max-width:1020px){
+  .wrap { width:94% }
+  .layout { gap:14px; grid-template-columns:1fr 1fr }
+  .stack { gap:14px }
+  section,.field { padding:16px }
+  .field { justify-content:center }
+  .field .row { margin-bottom:auto }
+  .playback { margin-top:auto }
+  .playback button,.regimes button { padding:0 9px }
+  .params { gap:8px }
+  .params input,.params select { padding:0 6px }
+  .number { gap:6px }
+  #tempVal { font-size:36px }
+  .bar { gap:30px }
+}
+@media(max-width:820px){
+  .wrap { width:min(92%,560px) }
+  .layout { grid-template-columns:100% }
+  .bar { height:auto; flex-wrap:wrap; gap:0; padding-top:13px }
+  .logo { font-size:23px }
+  nav { order:3; margin-top:7px; height:42px }
+  .heading { margin:19px 0 15px }
+  .eyebrow { font-size:9px }
+  .tools { gap:12px }
+  .heading .outline { padding:0 11px; min-height:37px; font-size:13px }
+  .traces canvas { min-height:74px; flex-basis:74px }
+  footer { flex-wrap:wrap }
+  form { grid-template-columns:1fr 1fr }
+  .results .row { align-items:start; flex-direction:column; gap:8px }
+  th,td { font-size:13px; padding:12px 7px }
+}
+@media(max-width:450px){
+  .field { gap:12px }
+  section,.field { padding:14px }
+  .row h2 { font-size:16px }
+  .playback { gap:5px }
+  .playback button { font-size:13px; gap:4px; padding:0 7px }
+  .playback .icon { width:15px }
+  .playback select { min-width:60px; font-size:12px; padding:0 1px }
+  .number { font-size:12px }
+  #tempVal { font-size:31px }
+  .regimes button { padding:0 7px; font-size:12px }
+  .params { gap:6px }
+  .params input,.params select { font-size:13px; padding:0 3px }
+  .legend { gap:10px; font-size:12px }
+  h1 { font-size:24px }
+}
+@media(max-width:370px){
+  .settings>.row { align-items:flex-start; flex-direction:column; gap:10px }
+  #info span,#reset span { display:none }
+  h1 { font-size:21px }
+  .playback button { padding:0 6px }
+  .playback select { min-width:54px }
+  .heading { gap:4px }
+  .params label { font-size:11px }
+  .params input,.params select { font-size:11px }
+}
+
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="resetIcon" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></symbol>
+  <symbol id="stepIcon" viewBox="0 0 24 24"><path d="M5 5v14l10-7zM19 5v14"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C10 4 6 4 2 4v15c4 0 8 0 10 2 2-2 6-2 10-2V4c-4 0-8 0-10 2v15"/></symbol>
+</svg>
+<header><div class="bar wrap">
+  <div class="logo"><svg viewBox="0 0 33 33" aria-hidden="true"><path fill="#b9ee64" d="M0 0h10v10H0zM11.5 11.5h10v10h-10zM23 23h10v10H23z"/><path fill="#1a4140" d="M11.5 0H33v21.5H23V10H11.5zM0 11.5h10V23h11.5v10H0z"/></svg>SpinScope</div>
+  <nav aria-label="Views">
+    <button id="labTab" aria-pressed="true" data-en="Simulator">模拟实验</button>
+    <button id="compareTab" aria-pressed="false" data-en="Exact check">精确检验</button>
+  </nav>
+  <div class="tools">
+    <button id="info"><svg class="icon"><use href="#book"/></svg><span data-en="Model notes">模型说明</span></button>
+    <button id="language">EN</button>
+  </div>
+</div></header>
+<main class="wrap">
+  <div class="heading">
+    <div><div class="eyebrow">STATISTICAL PHYSICS &nbsp; / &nbsp; 01</div>
+      <h1 id="heading"></h1></div>
+    <button class="outline" id="export"><svg class="icon"><use href="#download"/></svg><span data-en="Export CSV">导出 CSV</span></button>
+  </div>
+  <div id="lab" class="layout">
+    <section class="field">
+      <div class="row">
+        <h2 data-en="Spin lattice">自旋晶格</h2>
+        <div class="legend"><span class="key up">+1</span><span class="key down">−1</span>
+          <button id="snapshot" aria-label="PNG"><svg class="icon"><use href="#download"/></svg>PNG</button></div>
+      </div>
+      <canvas id="lattice" width="96" height="96" role="img" aria-label="Spin lattice"></canvas>
+      <div class="playback">
+        <button id="run" class="primary"><span class="playIcon"></span><span id="action"></span></button>
+        <button class="outline" id="step"><svg class="icon"><use href="#stepIcon"/></svg><span data-en="Step">单步</span></button>
+        <button class="outline" id="reset"><svg class="icon"><use href="#resetIcon"/></svg><span data-en="Reset">重置</span></button>
+        <select id="speed" aria-label="Speed"><option value="5">5 / s</option><option value="20" selected>20 / s</option><option value="60">60 / s</option></select>
+      </div>
+    </section>
+    <div class="stack">
+      <section class="settings">
+        <div class="row">
+          <div><h2 data-en="Temperature">温度</h2><div class="number"><output id="tempVal">2.269</output><span>k<sub>B</sub>T / J</span></div></div>
+          <div class="regimes">
+            <button data-t="1.5" data-en="Cold">低温</button><button data-t="critical" data-en="Critical">临界点</button><button data-t="3.5" data-en="Hot">高温</button>
+          </div>
+        </div>
+        <div class="track">
+          <input id="temperature" type="range" aria-label="Temperature" min="0.5" max="4.5" value="2.269" step="0.001">
+          <div class="scale"><span>0.5</span><span class="crit">T<sub>c</sub> ≈ 2.269</span><span>4.5</span></div>
+        </div>
+        <div class="params">
+          <label><span data-en="Lattice">晶格尺寸</span>
+            <select id="size"><option value="32">32 × 32</option><option value="64">64 × 64</option><option value="96" selected>96 × 96</option><option value="128">128 × 128</option></select>
+          </label>
+          <label><span data-en="Initial state">初始状态</span>
+            <select id="start"><option value="random" data-en="Random">随机</option><option value="up" data-en="All up">全向上</option></select>
+          </label>
+          <label><span data-en="Seed">随机种子</span><input id="seed" type="number" value="42" min="0" max="4294967295" required></label>
+        </div>
+      </section>
+      <section class="traces">
+        <div class="row"><h2 data-en="Live measurements">实时观测</h2><div class="counter"><i></i><span id="sweeps">200</span><span data-en="sweeps">轮</span></div></div>
+        <div class="plotRow"><div><span data-en="Magnetization">磁化强度</span> · |M| / N</div><output id="magVal"></output></div>
+        <canvas id="magPlot" role="img" aria-label="Absolute magnetization per spin"></canvas>
+        <div class="plotRow"><div><span data-en="Energy">能量</span> · E / N</div><output id="eVal"></output></div>
+        <canvas id="energyPlot" role="img" aria-label="Energy per spin"></canvas>
+        <div class="row caption"><span id="timeRange"></span><span><span data-en="Acceptance">接受率</span> <output id="accept"></output></span></div>
+      </section>
+    </div>
+  </div>
+  <div id="check" hidden>
+    <section class="setup">
+      <div><h2 data-en="Metropolis vs. exact enumeration">Metropolis 采样与精确枚举对照</h2>
+        <p data-en="A fresh 4 × 4 lattice at each run. The reference sums all 65,536 configurations.">每次使用独立的 4 × 4 晶格。精确值由全部 65,536 种构型加权求和得到。</p></div>
+      <form id="verify">
+        <label><span data-en="Temperature">温度</span> T<input type="number" id="checkT" value="2.269" min="0.5" max="4.5" step="0.001" required></label>
+        <label><span data-en="Samples">采样轮数</span><select id="samples"><option value="100">100</option><option value="1000">1,000</option><option selected value="10000">10,000</option><option value="100000">100,000</option></select></label>
+        <label><span data-en="Seed">随机种子</span><input id="checkSeed" type="number" value="42" min="0" max="4294967295" required></label>
+        <button type="submit" class="primary" data-en="Compare">运行检验</button>
+      </form>
+    </section>
+    <section class="results">
+      <div class="row"><h2 data-en="Results per spin">每格点统计量</h2><span id="checkStatus"></span></div>
+      <div class="tableWrap"><table>
+        <thead><tr><th data-en="Quantity">物理量</th><th data-en="Exact">精确值</th><th>Metropolis</th><th data-en="Abs. error">绝对误差</th></tr></thead>
+        <tbody id="values"></tbody>
+      </table></div>
+      <p data-en="The first 500 sweeps are discarded. Increase the sample count and change the seed to explore fluctuations. Errors need not decrease at every step.">每次先丢弃 500 轮热化数据。试着增加采样轮数，或换一个随机种子，观察统计涨落。单次误差不一定随样本量单调减小。</p>
+    </section>
+  </div>
+  <footer><span><span data-en="Zero field · Periodic boundaries">零外场 · 周期性边界</span> · J = k<sub>B</sub> = 1</span><span>METROPOLIS &nbsp; / &nbsp; 2D ISING</span></footer>
+</main>
+<dialog id="notes"><div class="row"><h2 data-en="Model notes">模型说明</h2><button id="close" aria-label="Close">×</button></div>
+  <div id="explain"></div>
+  <p><a href="https://courses.physics.ucsd.edu/2025/Spring/physics210a/LECTURES/CH06.pdf#page=15" target="_blank" rel="noopener noreferrer">UC San Diego · The Ising model ↗</a></p>
+</dialog>
+<script>
+// Periodic square lattice, zero field, J = k_B = 1. Works in a browser or Node.
+"use strict";
+const Ising = (() => {
+  const TC = 2 / Math.asinh(1);
+
+  function temperature(t) {
+    if (!Number.isFinite(t) || t <= 0) throw new RangeError("Temperature must be positive");
+    return t;
+  }
+
+  // Seeded Mulberry32 stream for replaying a demonstration.
+  function generator(seed) {
+    if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff)
+      throw new RangeError("Seed must be a 32-bit unsigned integer");
+    return () => {
+      seed = (seed + 0x6D2B79F5) >>> 0;
+      let v = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      v ^= v + Math.imul(v ^ (v >>> 7), 61 | v);
+      return ((v ^ (v >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  class Lattice {
+    constructor(size, seed, start = "random") {
+      if (!Number.isInteger(size) || size < 2 || size > 512) throw new RangeError("Invalid size");
+      if (!["random", "up"].includes(start)) throw new RangeError("Invalid initial state");
+      this.size = size;
+      this.n = size * size;
+      this.random = generator(seed);
+      this.spins = Int8Array.from({length: this.n},
+        () => start === "up" || this.random() < 0.5 ? 1 : -1);
+      this.bonds = new Int32Array(4 * this.n);
+      this.energy = this.moment = this.sweeps = 0;
+      for (let i = 0; i < this.n; i++) {
+        const right = i % size === size - 1 ? i + 1 - size : i + 1;
+        const left = i % size === 0 ? i - 1 + size : i - 1;
+        const down = (i + size) % this.n;
+        const up = (i + this.n - size) % this.n;
+        this.bonds.set([right, left, down, up], 4 * i);
+        this.energy -= this.spins[i] * (this.spins[right] + this.spins[down]);
+        this.moment += this.spins[i];
+      }
+    }
+
+    sweep(t) {
+      const p4 = Math.exp(-4 / temperature(t)), p8 = p4 * p4;
+      const {random, spins: s, bonds: b, n} = this;
+      let accepted = 0;
+      for (let k = 0; k < n; k++) {
+        const i = Math.floor(random() * n);
+        const j = 4 * i;
+        const change = 2 * s[i] * (s[b[j]] + s[b[j+1]] + s[b[j+2]] + s[b[j+3]]);
+        if (change <= 0 || random() < (change === 4 ? p4 : p8)) {
+          this.energy += change;
+          this.moment -= 2 * s[i];
+          s[i] = -s[i];
+          accepted++;
+        }
+      }
+      this.sweeps++;
+      return accepted / n;
+    }
+  }
+
+  // Independent reference. Enumerate once, then reweight the (E, |M|) histogram.
+  let histogram;
+  function enumerate4() {
+    const counts = new Map();
+    for (let mask = 0; mask < 65536; mask++) {
+      let e = 0, m = 0;
+      for (let i = 0; i < 16; i++) {
+        const bit = (mask >> i) & 1;
+        const next = (i & 12) | ((i + 1) & 3);
+        const below = (i + 4) & 15;
+        m += 2 * bit - 1;
+        e += bit === ((mask >> next) & 1) ? -1 : 1;
+        e += bit === ((mask >> below) & 1) ? -1 : 1;
+      }
+      const key = (e + 32) * 17 + Math.abs(m);
+      if (!counts.has(key)) counts.set(key, {e, m: Math.abs(m), count: 0});
+      counts.get(key).count++;
+    }
+    return [...counts.values()];
+  }
+
+  function exact4(t) {
+    temperature(t);
+    histogram ??= enumerate4();
+    let z = 0, e1 = 0, e2 = 0, m1 = 0;
+    for (const {e, m, count} of histogram) {
+      const w = count * Math.exp(-(e + 32) / t);
+      z += w;
+      e1 += w * e;
+      e2 += w * e * e;
+      m1 += w * m;
+    }
+    return {energy: e1 / z / 16, magnet: m1 / z / 16,
+            heat: Math.max(0, e2 / z - (e1 / z) ** 2) / 16 / t / t};
+  }
+
+  function compare(t, seed, samples) {
+    if (!Number.isSafeInteger(samples) || samples < 1) throw new RangeError("Invalid sample size");
+    const lat = new Lattice(4, seed);
+    const exact = exact4(t);
+    const burn = 500;
+    for (let i = 0; i < burn; i++) lat.sweep(t);
+    let mean = 0, sumSq = 0, absSum = 0;
+    for (let i = 1; i <= samples; i++) {
+      lat.sweep(t);
+      const delta = lat.energy - mean;
+      mean += delta / i;
+      sumSq += delta * (lat.energy - mean);
+      absSum += Math.abs(lat.moment);
+    }
+    const mc = {energy: mean / 16, magnet: absSum / samples / 16, heat: sumSq / samples / 16 / t / t};
+    return {t, seed, samples, burn, exact, mc};
+  }
+  return {TC, Lattice, exact4, compare};
+})();
+if (typeof module !== "undefined") module.exports = Ising;
+
+</script>
+<script>
+"use strict";
+(() => {
+  const $ = id => document.getElementById(id);
+  const text = (zh, en) => english ? en : zh;
+  const presets = [...document.querySelectorAll("[data-t]")];
+  const bilingual = [...document.querySelectorAll("[data-en]")];
+  for (const el of bilingual) el.dataset.zh = el.textContent;
+  let english = false, checking = false, running = false, last = 0;
+  let model, frame, seed, start, result;
+  let t = +$("temperature").value;
+  const series = [];
+  const photo = $("lattice").getContext("2d", {alpha: false});
+
+  function record(accept) {
+    series.push({step:model.sweeps, t, accept, e:model.energy/model.n, m:model.moment/model.n});
+    if (series.length > 10000) series.splice(0, 1000);
+  }
+
+  function advance(n) {
+    for (let i = 0; i < n; i++) record(model.sweep(t));
+  }
+
+  function startOver(preview = false) {
+    if (!$("seed").reportValidity()) { setRun(false); return; }
+    seed = +$("seed").value;
+    start = $("start").value;
+    model = new Ising.Lattice(+$("size").value, seed, start);
+    $("lattice").width = $("lattice").height = model.size;
+    frame = photo.createImageData(model.size, model.size);
+    series.length = 0;
+    record(null);
+    if (preview) advance(200);
+    draw();
+  }
+
+  function drawLattice() {
+    const p = frame.data;
+    for (let i = 0; i < model.n; i++) {
+      const up = model.spins[i] > 0, k = i*4;
+      p[k] = up ? 189 : 19;
+      p[k+1] = up ? 242 : 54;
+      p[k+2] = up ? 109 : 55;
+      p[k+3] = 255;
+    }
+    photo.putImageData(frame, 0, 0);
+  }
+
+  // Both y axes autoscale. Render their actual extrema, with a minimum range.
+  function trace(id, values, color, minimumSpan, low, high) {
+    const canvas = $(id), ctx = canvas.getContext("2d");
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    if (canvas.width !== Math.round(w*dpr) || canvas.height !== Math.round(h*dpr)) {
+      canvas.width = Math.round(w*dpr);
+      canvas.height = Math.round(h*dpr);
+    }
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,w,h);
+    let min = Math.min(...values), max = Math.max(...values);
+    const span = Math.max(max-min, minimumSpan);
+    min = Math.max(low, Math.floor((min-0.08*span)*100)/100);
+    max = Math.min(high, Math.ceil(Math.max(max+0.08*span,min+span)*100)/100);
+    min = Math.max(low, Math.min(min,max-span));
+    const x = i => 42 + i*(w-47)/Math.max(1,values.length-1);
+    const y = v => 8 + (max-v)*(h-16)/(max-min);
+    ctx.lineWidth = 1;
+    ctx.font = '11px Consolas, monospace';
+    ctx.fillStyle = "#667872";
+    ctx.textBaseline = "middle";
+    for (const v of [min, (min+max)/2, max]) {
+      ctx.fillText(v.toFixed(2),0,y(v));
+      ctx.strokeStyle = "#e6ebe5";
+      ctx.beginPath();
+      ctx.moveTo(x(0),y(v)); ctx.lineTo(w-3,y(v)); ctx.stroke();
+    }
+    const line = new Path2D();
+    values.forEach((v,i) => i ? line.lineTo(x(i),y(v)) : line.moveTo(x(i),y(v)));
+    ctx.lineWidth = 1.8;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = color;
+    ctx.stroke(line);
+    const end = x(values.length-1);
+    line.lineTo(end,h-8); line.lineTo(x(0),h-8); line.closePath();
+    const fill = ctx.createLinearGradient(0,0,0,h);
+    fill.addColorStop(0,color+"38"); fill.addColorStop(1,color+"04");
+    ctx.fillStyle = fill; ctx.fill(line);
+    ctx.beginPath();
+    ctx.arc(end,y(values.at(-1)),3.2,0,Math.PI*2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function draw() {
+    if (checking) return;
+    drawLattice();
+    const points = series.slice(-160), now = points.at(-1);
+    $("sweeps").textContent = now.step.toLocaleString("en-US");
+    $("magVal").textContent = Math.abs(now.m).toFixed(4);
+    $("eVal").textContent = now.e.toFixed(4);
+    $("accept").textContent = now.accept === null ? "—" : (100*now.accept).toFixed(1)+"%";
+    $("timeRange").textContent = text("轮次 ","Sweeps ") + points[0].step + " – " + now.step;
+    trace("magPlot",points.map(p=>Math.abs(p.m)),"#08786a",0.05,0,1);
+    trace("energyPlot",points.map(p=>p.e),"#bd5e31",0.08,-2,2);
+  }
+
+  function changeTemperature(value) {
+    t = value;
+    $("temperature").value = t.toFixed(3);
+    $("temperature").style.setProperty("--pos",(t-0.5)*25+"%");
+    $("tempVal").textContent = t.toFixed(3);
+    for (const button of presets) {
+      const target = button.dataset.t === "critical" ? Ising.TC : +button.dataset.t;
+      button.setAttribute("aria-pressed",Math.abs(t-target) < 0.0005);
+    }
+  }
+
+  function tick(time) {
+    if (!running) return;
+    const interval = 1000 / +$("speed").value;
+    const steps = Math.floor((time-last)/interval);
+    if (steps > 0) {
+      advance(Math.min(steps, 6));
+      last = steps > 6 ? time : last + steps*interval;
+      draw();
+    }
+    ticker = requestAnimationFrame(tick);
+  }
+
+  function showRun() {
+    document.body.classList.toggle("running",running);
+    $("action").textContent = running ? text("暂停","Pause") : text("运行","Run");
+    $("step").disabled = running;
+  }
+
+  let ticker;
+  function setRun(active) {
+    if (active === running) return;
+    running = active;
+    showRun();
+    if (active) {
+      last = performance.now();
+      ticker = requestAnimationFrame(tick);
+    } else {
+      cancelAnimationFrame(ticker);
+    }
+  }
+
+  function showComparison() {
+    const names = {
+      energy: text("平均能量","Mean energy") + " ⟨E⟩/N",
+      magnet: text("绝对磁化强度","Magnetization") + " ⟨|M|⟩/N",
+      heat: text("比热","Heat capacity") + " C/N"
+    };
+    $("checkStatus").textContent = "T = " + result.t + "  ·  n = " +
+      result.samples.toLocaleString("en-US") + "  ·  seed = " + result.seed;
+    $("values").replaceChildren();
+    for (const key of Object.keys(names)) {
+      const row = $("values").insertRow();
+      const a = result.exact[key], b = result.mc[key];
+      for (const v of [names[key],a.toFixed(6),b.toFixed(6),Math.abs(a-b).toFixed(6)])
+        row.insertCell().textContent = v;
+    }
+  }
+
+  function check() {
+    if (!$("verify").reportValidity()) return;
+    result = Ising.compare(+$("checkT").value,+$("checkSeed").value,+$("samples").value);
+    showComparison();
+    $("export").disabled = false;
+  }
+
+  function pendingCheck() {
+    return !result || result.t !== +$("checkT").value ||
+      result.seed !== +$("checkSeed").value || result.samples !== +$("samples").value;
+  }
+
+  function translate() {
+    for (const el of bilingual) el.textContent = english ? el.dataset.en : el.dataset.zh;
+    document.documentElement.lang = english ? "en" : "zh-CN";
+    $("language").textContent = text("EN","中文");
+    $("heading").textContent = checking ? text("4 × 4 精确检验","4 × 4 exact check") : text("二维伊辛模型","2D Ising model");
+    $("explain").innerHTML = text(
+      "<p>绿色和深色方块分别表示 +1、−1 自旋。点击「运行」，再从低温切换到高温。相邻自旋同向时能量较低，高温让增加能量的翻转更容易发生。</p>" +
+      "<p>能量 E = −Σ⟨ij⟩ sᵢsⱼ，磁矩 M = Σᵢ sᵢ。每轮随机有放回地选取 N = L² 个格点，按 min(1, exp(−ΔE/T)) 的概率接受每次翻转。时间单位是模拟轮次。</p>" +
+      "<p>启动时显示随机初态演化 200 轮的快照。调温保留当前构型，改变尺寸、初态或种子会回到第 0 轮。折线自动缩放，显示最近 160 个观测点。CSV 按轮记录当时的温度与瞬时量，保留最近约一万轮。</p>" +
+      "<p>标记的临界温度适用于零外场、无限大方格晶格。有限晶格的瞬时读数不能作为平衡平均值。请用「精确检验」比较热化后的采样均值。</p>",
+      "<p>Lime and dark squares show +1 and −1 spins. Run the lattice and switch from cold to hot. Aligned neighbors lower the energy. Heating makes uphill moves more likely.</p>" +
+      "<p>E = −Σ⟨ij⟩ sᵢsⱼ and M = Σᵢ sᵢ. A sweep attempts N = L² random flips with replacement, each accepted with probability min(1, exp(−ΔE/T)). Sweeps measure simulation time.</p>" +
+      "<p>The initial view shows 200 sweeps from a random start. Changing temperature preserves the lattice. Size, start or seed changes reset to sweep 0. Autoscaled charts show the last 160 readings. CSV keeps roughly 10,000 recent sweeps including the temperature used.</p>" +
+      "<p>The critical marker applies to the infinite square lattice at zero field. Live values are instantaneous. Use Exact check to compare averages after warm-up.</p>");
+    showRun();
+    if (checking) showComparison(); else draw();
+  }
+
+  function view(exact) {
+    if (checking === exact) return;
+    checking = exact;
+    if (exact) {
+      setRun(false);
+      if (!result) check();
+    }
+    $("labTab").setAttribute("aria-pressed",!exact);
+    $("compareTab").setAttribute("aria-pressed",exact);
+    $("lab").hidden = exact;
+    $("check").hidden = !exact;
+    $("export").disabled = exact && pendingCheck();
+    translate();
+  }
+
+  function save(blob, name) {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  }
+
+  function exportData() {
+    let rows;
+    if (checking) {
+      const {t, samples, burn, seed, exact, mc} = result;
+      rows = [["method","size","temperature","energy_per_spin","abs_magnetization_per_spin",
+        "heat_capacity_per_spin","burn","samples","seed","start"],
+        ["exact",4,t,exact.energy,exact.magnet,exact.heat,"","","",""],
+        ["scan",4,t,mc.energy,mc.magnet,mc.heat,burn,samples,seed,"random"]];
+    } else {
+      rows = [["sweep","size","temperature","energy_per_spin","magnetization_per_spin",
+        "abs_magnetization_per_spin","acceptance","seed","start"],
+        ...series.map(p=>[p.step,model.size,p.t,p.e,p.m,Math.abs(p.m),p.accept,seed,start])];
+    }
+    save(new Blob([rows.map(row=>row.join(",")).join("\r\n")+"\r\n"],{type:"text/csv;charset=utf-8"}),
+         checking ? "spinscope-check.csv" : "spinscope-trace.csv");
+  }
+
+  $("snapshot").onclick = () => {
+    const out = document.createElement("canvas");
+    const name = "spinscope-L"+model.size+"-sweep"+model.sweeps+".png";
+    out.width = out.height = model.size * Math.ceil(1024/model.size);
+    const ctx = out.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage($("lattice"),0,0,out.width,out.height);
+    out.toBlob(blob => save(blob,name),"image/png");
+  };
+  $("run").onclick = () => setRun(!running);
+  $("step").onclick = () => { advance(1); draw(); };
+  $("reset").onclick = () => { setRun(false); startOver(); };
+  for (const id of ["size","start","seed"]) $(id).onchange = $("reset").onclick;
+  for (const button of presets) {
+    button.onclick = () => changeTemperature(button.dataset.t === "critical" ? Ising.TC : +button.dataset.t);
+  }
+  $("temperature").oninput = event => changeTemperature(+event.target.value);
+  $("labTab").onclick = () => view(false);
+  $("compareTab").onclick = () => view(true);
+  $("verify").onsubmit = event => { event.preventDefault(); check(); };
+  $("verify").oninput = () => { $("export").disabled = pendingCheck(); };
+  $("language").onclick = () => { english = !english; translate(); };
+  $("info").onclick = () => { setRun(false); $("notes").showModal(); };
+  $("close").onclick = () => $("notes").close();
+  $("export").onclick = exportData;
+  document.addEventListener("visibilitychange", () => { if (document.hidden) setRun(false); });
+  window.addEventListener("resize",draw);
+  changeTemperature(Ising.TC);
+  startOver(true);
+  translate();
+})();
+
+</script>
+</body>
+</html>
