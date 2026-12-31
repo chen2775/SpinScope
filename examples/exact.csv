@@ -1,0 +1,4 @@
+method,size,temperature,energy_per_spin,abs_magnetization_per_spin,heat_capacity_per_spin,energy_se,abs_magnetization_se,block_size,blocks,burn,samples,seed,start
+exact,4,1.5,-1.9506425614594616,0.9861732978163796,0.2003498729747997,,,,,,,,
+exact,4,2.269,-1.5657689313277197,0.8439202533909667,0.7831935745140342,,,,,,,,
+exact,4,3.5,-0.7761500504348445,0.4884371838913642,0.37575553698013175,,,,,,,,
